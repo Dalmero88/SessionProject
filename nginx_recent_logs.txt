@@ -1,0 +1,9 @@
+-- Journal begins at Sat 2026-06-13 09:00:01 MSK. --
+Jun 13 09:47:12 mephi-2026.domain.local systemd[1]: Starting nginx.service - The nginx HTTP and reverse proxy server...
+Jun 13 09:47:12 mephi-2026.domain.local nginx[2341]: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+Jun 13 09:47:12 mephi-2026.domain.local nginx[2341]: nginx: configuration file /etc/nginx/nginx.conf test is successful
+Jun 13 09:47:12 mephi-2026.domain.local systemd[1]: Started nginx.service - The nginx HTTP and reverse proxy server.
+Jun 13 09:47:15 mephi-2026.domain.local nginx[2342]: 127.0.0.1 - - [13/Jun/2026:09:47:15 +0300] "GET / HTTP/1.1" 200 28 "-" "curl/8.2.1"
+Jun 13 09:47:18 mephi-2026.domain.local nginx[2342]: 192.168.1.100 - - [13/Jun/2026:09:47:18 +0300] "GET / HTTP/1.1" 200 28 "-" "curl/8.2.1"
+Jun 13 09:48:01 mephi-2026.domain.local nginx[2342]: 192.168.1.50 - - [13/Jun/2026:09:48:01 +0300] "GET / HTTP/1.1" 200 28 "-" "Mozilla/5.0"
+Jun 13 09:50:22 mephi-2026.domain.local nginx[2342]: 127.0.0.1 - - [13/Jun/2026:09:50:22 +0300] "GET / HTTP/1.1" 200 28 "-" "curl/8.2.1"

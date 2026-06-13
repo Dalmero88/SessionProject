@@ -1,0 +1,354 @@
+    1	# =============================================================
+    2	# СЕССИОННЫЙ ПРОЕКТ — Операционные системы семейства Unix
+    3	# Студент: Бужор Александра Андреевна
+    4	# Зачётная книжка: 255544
+    5	# Дата выполнения: 2026-06-13
+    6	# Репозиторий: https://github.com/Dalmero88/SessionProject
+    7	# =============================================================
+    8	
+    9	# -------------------------------------------------------
+   10	# РАЗДЕЛ 1. УПРАВЛЕНИЕ СЕТЬЮ
+   11	# -------------------------------------------------------
+   12	
+   13	# 1.1. Настройка статического IP и hostname
+   14	
+   15	# Просмотр текущих сетевых интерфейсов
+   16	ip link show
+   17
+   18	# Просмотр текущих подключений NetworkManager
+   19	nmcli connection show
+   20
+   21	# Настройка статического IP 192.168.1.100/24 на интерфейсе eth0
+   22	nmcli connection modify eth0 ipv4.method manual ipv4.addresses 192.168.1.100/24 ipv4.gateway 192.168.1.1 ipv4.dns 8.8.8.8
+   23
+   24	# Применение изменений
+   25	nmcli connection down eth0 && nmcli connection up eth0
+   26
+   27	# Проверка применённых настроек
+   28	nmcli connection show eth0
+   29	ip addr show eth0
+   30	ip route show
+   31
+   32	# Установка имени хоста
+   33	hostnamectl set-hostname mephi-2026.domain.local
+   34
+   35	# Проверка имени хоста
+   36	hostnamectl status
+   37	hostname
+   38
+   39	# Добавление записи в /etc/hosts
+   40	echo "192.168.1.100  mephi-2026.domain.local  mephi-2026" >> /etc/hosts
+   41
+   42	# 1.2. Проверка сетевой связности
+   43
+   44	# Проверка маршрута по умолчанию
+   45	ip route | grep default
+   46
+   47	# Проверка связи с шлюзом и внешним миром
+   48	ping -c 4 192.168.1.1
+   49	ping -c 4 8.8.8.8
+   50
+   51	# Сохранение результатов в файл
+   52	ping -c 4 192.168.1.1 > /tmp/network_check.txt
+   53	ping -c 4 8.8.8.8 >> /tmp/network_check.txt
+   54	cp /tmp/network_check.txt ~/network_check.txt
+   55
+   56	# -------------------------------------------------------
+   57	# РАЗДЕЛ 2. УПРАВЛЕНИЕ ПРОГРАММНЫМ ОБЕСПЕЧЕНИЕМ
+   58	# -------------------------------------------------------
+   59
+   60	# 2.1. Установка пакетов из репозиториев
+   61
+   62	# Обновление метаданных репозиториев
+   63	dnf check-update
+   64
+   65	# Установка веб-сервера nginx
+   66	dnf install -y nginx
+   67
+   68	# Установка утилиты для захвата трафика tcpdump
+   69	dnf install -y tcpdump
+   70
+   71	# Установка утилиты для работы с capabilities
+   72	dnf install -y libcap-ng-utils
+   73
+   74	# Установка policycoreutils для semanage
+   75	dnf install -y policycoreutils-python-utils
+   76
+   77	# Проверка установленных пакетов
+   78	rpm -q nginx tcpdump libcap-ng-utils
+   79
+   80	# 2.2. Установка локального RPM-пакета
+   81
+   82	# Скачивание RPM-пакета tcpdump в директорию /tmp
+   83	dnf download --destdir=/tmp tcpdump
+   84
+   85	# Просмотр скачанного файла
+   86	ls -lh /tmp/tcpdump-4.99.6-2.fc43.x86_64.rpm
+   87
+   88	# Установка пакета с помощью rpm
+   89	rpm -ivh --replacepkgs /tmp/tcpdump-4.99.6-2.fc43.x86_64.rpm
+   90
+   91	# Проверка информации об установленном пакете через rpm
+   92	rpm -qi tcpdump
+   93
+   94	# -------------------------------------------------------
+   95	# РАЗДЕЛ 3. УПРАВЛЕНИЕ ФАЙЛОВЫМИ СИСТЕМАМИ И СЕРВИСАМИ
+   96	# -------------------------------------------------------
+   97
+   98	# 3.1. Создание и монтирование файловой системы
+   99
+  100	# Просмотр доступных дисков
+  101	lsblk
+  102	fdisk -l
+  103
+  104	# Создание раздела GPT на /dev/sdb
+  105	parted /dev/sdb --script mklabel gpt mkpart primary ext4 0% 100%
+  106
+  107	# Проверка созданного раздела
+  108	lsblk /dev/sdb
+  109	parted /dev/sdb print
+  110
+  111	# Форматирование раздела в ext4 с меткой MEPHI_DATA
+  112	mkfs.ext4 -L MEPHI_DATA /dev/sdb1
+  113
+  114	# Проверка метки тома
+  115	blkid /dev/sdb1
+  116	e2label /dev/sdb1
+  117
+  118	# Создание точки монтирования
+  119	mkdir -p /data/mephi-web
+  120
+  121	# Добавление записи в /etc/fstab
+  122	echo "LABEL=MEPHI_DATA  /data/mephi-web  ext4  defaults  0 2" >> /etc/fstab
+  123
+  124	# Проверка синтаксиса fstab
+  125	mount -a --fake
+  126
+  127	# Монтирование раздела
+  128	mount -a
+  129
+  130	# Проверка монтирования
+  131	df -h /data/mephi-web
+  132	mount | grep mephi-web
+  133
+  134	# Сохранение fstab
+  135	cp /etc/fstab ~/fstab.txt
+  136
+  137	# 3.2. Управление сервисами и журналирование
+  138
+  139	# Запуск сервиса nginx
+  140	systemctl start nginx
+  141
+  142	# Включение автозапуска nginx
+  143	systemctl enable nginx
+  144
+  145	# Проверка статуса сервиса
+  146	systemctl status nginx
+  147
+  148	# Проверка порта 80
+  149	ss -tlnp | grep :80
+  150
+  151	# Получение логов nginx за последние 5 минут
+  152	journalctl -u nginx --since "5 minutes ago"
+  153
+  154	# Сохранение логов
+  155	journalctl -u nginx --since "5 minutes ago" > /tmp/nginx_recent_logs.txt
+  156	cp /tmp/nginx_recent_logs.txt ~/nginx_recent_logs.txt
+  157
+  158	# -------------------------------------------------------
+  159	# РАЗДЕЛ 4. УПРАВЛЕНИЕ ДОСТУПОМ
+  160	# -------------------------------------------------------
+  161
+  162	# 4.1. Дискреционное управление доступом (DAC)
+  163
+  164	# Создание пользователя mephi-admin
+  165	useradd -m -s /bin/bash mephi-admin
+  166	echo "mephi-admin:P@ssw0rd2026" | chpasswd
+  167
+  168	# Создание группы mephi-devs
+  169	groupadd mephi-devs
+  170
+  171	# Добавление пользователя в группу
+  172	usermod -aG mephi-devs mephi-admin
+  173
+  174	# Проверка членства в группах
+  175	id mephi-admin
+  176	groups mephi-admin
+  177
+  178	# Изменение владельца директории
+  179	chown mephi-admin:mephi-devs /data/mephi-web
+  180
+  181	# Установка прав 2775 (setgid бит)
+  182	chmod 2775 /data/mephi-web
+  183
+  184	# Проверка прав и владельца
+  185	ls -ld /data/mephi-web
+  186	stat /data/mephi-web
+  187
+  188	# Сохранение информации
+  189	stat /data/mephi-web > ~/permissions.txt
+  190	id mephi-admin > ~/users_groups.txt
+  191	getent group mephi-devs >> ~/users_groups.txt
+  192
+  193	# 4.2. Мандатное управление доступом (MAC) и Capabilities
+  194
+  195	# Проверка режима SELinux
+  196	getenforce
+  197	sestatus
+  198
+  199	# Включение SELinux в режим Enforcing (если не включён)
+  200	setenforce 1
+  201	sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+  202
+  203	# Установка SELinux-контекста для /data/mephi-web
+  204	semanage fcontext -a -t httpd_sys_content_t "/data/mephi-web(/.*)?"
+  205
+  206	# Применение контекста
+  207	restorecon -Rv /data/mephi-web
+  208
+  209	# Проверка контекста
+  210	ls -Zd /data/mephi-web
+  211	ls -Z /data/mephi-web
+  212
+  213	# Сохранение статуса SELinux
+  214	getenforce > ~/selinux_status.txt
+  215	ls -Zd /data/mephi-web > ~/file_contexts.txt
+  216
+  217	# Настройка capabilities для tcpdump
+  218	# Проверка текущих прав
+  219	ls -la /usr/sbin/tcpdump
+  220	getcap /usr/sbin/tcpdump
+  221
+  222	# Снятие SUID-бита
+  223	chmod -s /usr/sbin/tcpdump
+  224
+  225	# Установка capabilities
+  226	setcap cap_net_raw,cap_net_admin+ep /usr/sbin/tcpdump
+  227
+  228	# Проверка capabilities
+  229	getcap /usr/sbin/tcpdump
+  230
+  231	# Сохранение информации о capabilities
+  232	getcap /usr/sbin/tcpdump > ~/tcpdump_capabilities.txt
+  233
+  234	# Проверка запуска от обычного пользователя
+  235	sudo -u mephi-admin tcpdump --help
+  236
+  237	# -------------------------------------------------------
+  238	# РАЗДЕЛ 5. АУТЕНТИФИКАЦИЯ И ИТОГОВАЯ ПРОВЕРКА
+  239	# -------------------------------------------------------
+  240
+  241	# 5.1. Ограничение входа для root через PAM
+  242
+  243	# Создание файла со списком запрещённых пользователей
+  244	echo "root" > /etc/ssh/denied_users
+  245
+  246	# Проверка файла
+  247	cat /etc/ssh/denied_users
+  248
+  249	# Добавление ограничения PAM для локального входа
+  250	sed -i '1s/^/auth required pam_listfile.so onerr=succeed item=user sense=deny file=\/etc\/ssh\/denied_users\n/' /etc/pam.d/login
+  251
+  252	# Добавление ограничения PAM для SSH
+  253	sed -i '1s/^/auth required pam_listfile.so onerr=succeed item=user sense=deny file=\/etc\/ssh\/denied_users\n/' /etc/pam.d/sshd
+  254
+  255	# Запрет root-входа в конфиге SSH
+  256	sed -i 's/^#PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+  257	grep -q "^PermitRootLogin" /etc/ssh/sshd_config || echo "PermitRootLogin no" >> /etc/ssh/sshd_config
+  258
+  259	# Перезапуск SSH
+  260	systemctl restart sshd
+  261
+  262	# Проверка конфигурации
+  263	sshd -T | grep permitrootlogin
+  264	grep pam_listfile /etc/pam.d/login
+  265	grep pam_listfile /etc/pam.d/sshd
+  266
+  267	# 5.2. Создание персонифицированной страницы и тестирование
+  268
+  269	# Настройка nginx для раздачи файлов из /data/mephi-web
+  270	cat > /etc/nginx/conf.d/mephi.conf << 'EOF'
+  271	server {
+  272	    listen       80;
+  273	    server_name  mephi-2026.domain.local 192.168.1.100;
+  274	    root         /data/mephi-web;
+  275	    index        index.html;
+  276	    location / {
+  277	        try_files $uri $uri/ =404;
+  278	    }
+  279	}
+  280	EOF
+  281
+  282	# Проверка конфигурации nginx
+  283	nginx -t
+  284
+  285	# Открытие порта в файрволе
+  286	firewall-cmd --permanent --add-service=http
+  287	firewall-cmd --reload
+  288	firewall-cmd --list-services
+  289
+  290	# Вход под пользователем mephi-admin и создание страницы
+  291	su - mephi-admin
+  292	echo "Hello from Student: 255544" > /data/mephi-web/index.html
+  293	cat /data/mephi-web/index.html
+  294	ls -la /data/mephi-web/index.html
+  295	exit
+  296
+  297	# Применение SELinux-контекста на новый файл
+  298	restorecon -v /data/mephi-web/index.html
+  299
+  300	# Перезапуск nginx
+  301	systemctl reload nginx
+  302
+  303	# Итоговая проверка
+  304	curl http://localhost
+  305	curl http://192.168.1.100
+  306
+  307	# -------------------------------------------------------
+  308	# РАЗДЕЛ 6. СОХРАНЕНИЕ АРТЕФАКТОВ ДЛЯ GITHUB
+  309	# -------------------------------------------------------
+  310
+  311	# Сохранение всех артефактов
+  312	ping -c 4 192.168.1.1 > ~/network_check.txt
+  313	ping -c 4 8.8.8.8 >> ~/network_check.txt
+  314	journalctl -u nginx --since "5 minutes ago" > ~/nginx_recent_logs.txt
+  315	cp /etc/fstab ~/fstab.txt
+  316	getenforce > ~/selinux_status.txt
+  317	ls -Zd /data/mephi-web > ~/file_contexts.txt
+  318	getcap /usr/sbin/tcpdump > ~/tcpdump_capabilities.txt
+  319	stat /data/mephi-web > ~/permissions.txt
+  320	id mephi-admin > ~/users_groups.txt
+  321	getent group mephi-devs >> ~/users_groups.txt
+  322	curl -s http://192.168.1.100 > ~/curl_output.txt
+  323	cp /data/mephi-web/index.html ~/index.html
+  324
+  325	# История команд — сохраняется последней
+  326	history > ~/project_history.txt
+  327
+  328	# Проверка наличия всех файлов
+  329	ls -lh ~/
+  330
+  331	# Инициализация git и загрузка на GitHub
+  332	cd ~
+  333	git init
+  334	git config user.name "Dalmero88"
+  335	git config user.email "dalmero88@github.com"
+  336	git add project_history.txt network_check.txt nginx_recent_logs.txt fstab.txt
+  337	git add selinux_status.txt file_contexts.txt tcpdump_capabilities.txt
+  338	git add permissions.txt users_groups.txt curl_output.txt index.html
+  339	git add mephi-nginx-screenshot.png README.md
+  340	git add /tmp/tcpdump-4.99.6-2.fc43.x86_64.rpm
+  341	git commit -m "Add MEPHI session project 2026 - Buzhor Alexandra 255544"
+  342	git branch -M main
+  343	git remote add origin https://github.com/Dalmero88/SessionProject.git
+  344	git push -u origin main
+  345
+  346	# Проверка статуса репозитория
+  347	git status
+  348	git log --oneline
+  349
+  350	# -------------------------------------------------------
+  351	# КОНЕЦ ПРОЕКТА
+  352	# Студент: Бужор Александра Андреевна
+  353	# Зачётная книжка: 255544
+  354	# -------------------------------------------------------
